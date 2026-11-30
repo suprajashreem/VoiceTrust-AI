@@ -1,0 +1,7 @@
+Flask
+Flask-SQLAlchemy
+gunicorn
+PyMuPDF
+python-docx
+requests
+python-dotenv

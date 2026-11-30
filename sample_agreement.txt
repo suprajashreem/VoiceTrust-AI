@@ -1,0 +1,19 @@
+SAMPLE ONLY - fictional "Example Bank" personal loan agreement, written for demonstration.
+
+1. Interest. The loan carries interest at 12.5% per annum on the reducing balance. The rate may be revised by the Bank with 30 days written notice.
+
+2. Processing fee. A one-time processing fee of 2% of the loan amount plus GST is deducted from the loan before disbursal and is not refundable.
+
+3. Repayment. You shall repay the loan in equal monthly instalments (EMI) over the tenure of 36 months. The EMI is debited automatically on the 5th of every month.
+
+4. Late payment. If any EMI is not paid on its due date, a penalty of 2% per month on the overdue amount will be charged until the amount is paid in full.
+
+5. Prepayment. You may prepay the loan after 6 months. A prepayment charge of 4% of the outstanding principal applies.
+
+6. Default. If three EMIs are overdue, the Bank may demand immediate repayment of the entire outstanding amount and report the default to credit bureaus.
+
+7. Data sharing. You agree that the Bank may share your personal information with credit bureaus, group companies and service providers for assessment, collection and marketing purposes.
+
+8. Your responsibilities. You must keep sufficient balance in your account on each EMI date and inform the Bank of any change of address or phone number within 15 days.
+
+9. Termination. The Bank may cancel the loan facility at any time before disbursal without giving reasons.

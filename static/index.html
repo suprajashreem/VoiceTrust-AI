@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VoiceTrust AI – Understand Before You Agree</title>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#0B2545;--blue:#1D5FD1;--bg:#F3F6FB;--card:#fff;--ink:#14213D;--mute:#4A5A75;--line:#D5DEEC;--amber:#8A4B00;--amberbg:#FFF3DC;--red:#A4161A;--redbg:#FDE8E8;--green:#14663B;--greenbg:#E4F5EA}
+*{box-sizing:border-box}body{margin:0;font:18px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--navy);color:#fff;padding:14px 20px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+header b{font-size:22px}header span{opacity:.8;flex:1}header button{background:transparent;color:#fff;border:1px solid #fff6}
+main{max-width:980px;margin:0 auto;padding:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:0 0 14px;box-shadow:0 1px 3px #0b25451a}
+h1{font-size:34px;line-height:1.2;margin:.2em 0}h2{font-size:24px;margin:.2em 0 .5em}
+button,select,input{font:inherit;padding:10px 16px;border-radius:10px;border:1px solid var(--line)}
+button{background:var(--blue);color:#fff;border:0;cursor:pointer;font-weight:700}button.alt{background:#fff;color:var(--blue);border:1px solid var(--blue)}button.del{background:#fff;color:var(--red);border:1px solid var(--red)}
+button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px solid #F5A623;outline-offset:2px}
+input{width:100%;margin:6px 0 12px}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}.tabs button{background:#fff;color:var(--navy);border:1px solid var(--line)}.tabs button.on{background:var(--navy);color:#fff}
+.badge{display:inline-block;padding:2px 12px;border-radius:99px;font-size:15px;font-weight:700}
+.Financial{background:var(--redbg);color:var(--red)}.Important{background:#E3ECFC;color:#12408F}.Customer{background:var(--amberbg);color:var(--amber)}.General{background:#E8ECF2;color:var(--mute)}
+.clause{border-left:6px solid var(--line)}.clause.now{border-left-color:var(--blue);background:#EEF4FF}
+.orig{background:#F7F8FA;border:1px dashed #9AA9C2;border-radius:10px;padding:10px;margin:8px 0;font-size:16px}
+.tag{font-size:14px;color:var(--mute);font-weight:700}.ai{background:var(--greenbg);border-radius:10px;padding:10px;margin:8px 0}
+.note{background:var(--amberbg);color:var(--amber);border-radius:10px;padding:10px;margin:8px 0}
+.drop{border:2px dashed var(--blue);border-radius:16px;padding:28px;text-align:center;background:#F7FAFF}.drop.over{background:#E3ECFC}
+.player{position:sticky;top:0;z-index:5}.msg{white-space:pre-wrap;padding:10px;border-radius:12px;margin:6px 0}.msg.user{background:#E3ECFC}.msg.bot{background:#fff;border:1px solid var(--line)}
+footer{max-width:980px;margin:0 auto;padding:10px 20px 30px;color:var(--mute);font-size:15px}
+.err{color:var(--red);font-weight:700}small{color:var(--mute)}
+@media(max-width:600px){h1{font-size:26px}body{font-size:17px}}
+@media(prefers-reduced-motion:no-preference){.clause{transition:background .2s}}
+</style></head><body>
+<header><b>VoiceTrust AI</b><span>Understand Before You Agree.</span><div id="nav" class="row"></div></header>
+<main id="app" aria-live="polite"></main>
+<footer>AI and rule-based explanations help you understand a document. They do not replace the official agreement or professional legal advice. Reviewing a document here is not legal consent; acceptance must happen through your bank's authorised process.</footer>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LANGS={en:["English","en-IN"],kn:["Kannada","kn-IN"],hi:["Hindi","hi-IN"],ta:["Tamil","ta-IN"],te:["Telugu","te-IN"],ml:["Malayalam","ml-IN"],mr:["Marathi","mr-IN"],bn:["Bengali","bn-IN"]};
+const S={user:null,cfg:{},docs:[],doc:null,tab:"listen",lang:localStorage.lang||"en",tr:{},trErr:"",chat:[],quiz:null,p:{i:0,playing:false,rate:1},err:""};
+async function api(p,o={}){const x={credentials:"same-origin",...o};if(o.json!==undefined){x.method=x.method||"POST";x.headers={"Content-Type":"application/json"};x.body=JSON.stringify(o.json)}
+ const r=await fetch("/api"+p,x),d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Something went wrong.");return d}
+const cls=l=>l.split(" ")[0];
+async function init(){S.cfg=await api("/config");S.user=S.cfg.user;if(S.user)await loadDocs();render()}
+async function loadDocs(){S.docs=await api("/documents")}
+function nav(){$("#nav").innerHTML=S.user?`<button class="alt" onclick="go('dash')">My documents</button><select aria-label="Language" onchange="setLang(this.value)">${Object.entries(LANGS).map(([k,v])=>`<option value="${k}" ${k==S.lang?"selected":""}>${v[0]}</option>`).join("")}</select><button class="alt" onclick="logout()">Log out</button>`:""}
+function go(v){stop();S.doc=null;S.err="";loadDocs().then(render)}
+async function logout(){await api("/logout",{json:{}});S.user=null;S.doc=null;render()}
+function render(){nav();$("#app").innerHTML=!S.user?authView():S.doc?docView():dashView()}
+let mode="login";
+function authView(){return `<div class="card"><h1>Understand Before You Agree.</h1><p>Upload a bank agreement. See every clause in plain words, listen to it, ask questions, and check what you understood. Nothing is ever signed or submitted for you.</p></div>
+<div class="card"><h2>${mode=="login"?"Log in":"Create your account"}</h2><div class="err">${esc(S.err)}</div>
+${mode=="login"?"":`<label>Name<input id="name" autocomplete="name"></label>`}<label>Email<input id="email" type="email" autocomplete="email"></label><label>Password (8+ characters)<input id="pw" type="password" autocomplete="current-password"></label>
+<div class="row"><button onclick="auth()">${mode=="login"?"Log in":"Register"}</button><button class="alt" onclick="mode=mode=='login'?'register':'login';S.err='';render()">${mode=="login"?"I need an account":"I already have an account"}</button></div></div>`}
+async function auth(){try{const r=await api("/"+mode,{json:{email:$("#email").value,password:$("#pw").value,name:$("#name")?.value}});S.user=r.name;S.err="";await loadDocs()}catch(e){S.err=e.message}render()}
+function dashView(){const ai=S.cfg.ai;return `<div class="card"><h2>Hello, ${esc(S.user)}</h2>
+<div class="${ai?"ai":"note"}">${ai?"AI mode is on. Documents you upload are sent to Google Gemini to create explanations and translations.":"Rule-based mode (no AI key set). Clauses are tagged by keyword and shown in their original words. Plain-language explanations, translation and AI answers need a Gemini key on the server."}</div></div>
+<div class="card"><div class="drop" id="drop" tabindex="0"><p><b>Drop a PDF, DOCX or TXT file here</b> (max 5 MB)</p><input type="file" id="file" accept=".pdf,.docx,.txt" aria-label="Choose a file">
+${ai?`<label class="row"><input type="checkbox" id="consent" style="width:auto;margin:0"> I understand this document will be sent to Google Gemini for analysis.</label>`:""}
+<div class="row"><button onclick="upload()">Analyse document</button><button class="alt" onclick="sample()">Try the sample agreement</button></div><div class="err">${esc(S.err)}</div></div></div>
+<div class="card"><h2>History</h2>${S.docs.length?S.docs.map(d=>`<div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding:8px 0"><div><b>${esc(d.name)}</b><br><small>${d.clauses} clauses · ${d.mode=="ai"?"AI explained":"rule-based"} · ${new Date(d.created).toLocaleString()}</small></div><div class="row"><button onclick="openDoc(${d.id})">Open</button><button class="del" onclick="delDoc(${d.id})">Delete</button></div></div>`).join(""):"<p>No documents yet.</p>"}</div>`}
+document.addEventListener("dragover",e=>{if($("#drop")){e.preventDefault();$("#drop").classList.add("over")}});
+document.addEventListener("drop",e=>{const d=$("#drop");if(d){e.preventDefault();d.classList.remove("over");if(e.dataTransfer.files[0])$("#file").files=e.dataTransfer.files}});
+async function upload(){const f=$("#file").files[0];if(!f){S.err="Choose a file first.";return render()}
+ if(S.cfg.ai&&!$("#consent").checked){S.err="Please tick the consent box to use AI analysis.";return render()}
+ const fd=new FormData();fd.append("file",f);fd.append("consent",S.cfg.ai?"true":"false");S.err="";$("#app").insertAdjacentHTML("afterbegin",'<div class="card">Reading and analysing your document…</div>');
+ try{const r=await api("/documents",{method:"POST",body:fd});await openDoc(r.id)}catch(e){S.err=e.message;render()}}
+async function sample(){try{const r=await api("/documents/sample",{json:{}});await openDoc(r.id)}catch(e){S.err=e.message;render()}}
+async function delDoc(id){if(!confirm("Delete this document and everything stored about it?"))return;await api("/documents/"+id,{method:"DELETE"});await loadDocs();render()}
+async function openDoc(id){S.doc=await api("/documents/"+id);S.tab="listen";S.tr={};S.trErr="";S.chat=[];S.quiz=null;S.p={i:0,playing:false,rate:S.p.rate};await applyLang();render()}
+async function setLang(l){S.lang=l;localStorage.lang=l;stop();if(S.doc){await applyLang()}render()}
+async function applyLang(){S.trErr="";S.tr={};if(S.lang=="en"||!S.doc)return;
+ try{S.tr=(await api("/documents/"+S.doc.id+"/translate",{json:{language:S.lang}})).items}catch(e){S.trErr=e.message}}
+const trOf=c=>S.tr[c.id];
+function docView(){const tabs=[["listen","Listen and read"],["key","Key conditions"],["ask","Ask a question"],["quiz","Check understanding"],["review","Final review"]];
+ return `<div class="row" style="justify-content:space-between"><h2>${esc(S.doc.name)}</h2><button class="alt" onclick="go()">Back</button></div>
+<div class="tabs" role="tablist">${tabs.map(t=>`<button class="${S.tab==t[0]?"on":""}" onclick="tab('${t[0]}')">${t[1]}</button>`).join("")}</div>
+${S.doc.mode!="ai"?`<div class="note">Rule-based mode: tags and reasons come from keyword rules, not AI. The original clause text is always shown.</div>`:""}
+${S.trErr?`<div class="note">${esc(S.trErr)}</div>`:""}${voiceWarn()}${{listen:listenView,key:keyView,ask:askView,quiz:quizView,review:reviewView}[S.tab]()}`}
+function tab(t){S.tab=t;if(t!="listen")stop();render();if(t=="quiz"&&!S.quiz)loadQuiz()}
+function voiceWarn(){if(!("speechSynthesis" in window))return `<div class="note">This browser cannot read aloud. Try Chrome or Edge.</div>`;const l=S.lang;if(l!="en"&&!voiceFor(LANGS[l][1]))return `<div class="note">No ${LANGS[l][0]} voice is installed on this device, so audio will fall back to English. Install a ${LANGS[l][0]} voice in your system settings.</div>`;return ""}
+function voiceFor(code){return speechSynthesis.getVoices().find(v=>v.lang.replace("_","-").toLowerCase().startsWith(code.slice(0,2).toLowerCase()))}
+function clauseText(c){const t=trOf(c);return t?.explanation||c.explanation||c.text}
+function clauseLang(c){return trOf(c)?.explanation?S.lang:"en"}
+function badge(c){return `<span class="badge ${cls(c.label)}">${esc(c.label)}</span>`}
+function clauseCard(c,i){const t=trOf(c),ex=t?.explanation||c.explanation,why=t?.why||c.why;
+ return `<div class="card clause ${i===S.p.i&&S.p.playing?"now":""}" id="c${i}">
+<div class="row" style="justify-content:space-between">${badge(c)}<span class="tag">${esc(c.ref)} · ${esc(c.category_name)}</span></div>
+${ex?`<div class="ai"><span class="tag">AI explanation${t?" ("+LANGS[S.lang][0]+")":""}</span><br>${esc(ex)}${t?.verify?`<br><small class="err">Check the numbers against the original clause.</small>`:""}</div>`:""}
+<div class="orig"><span class="tag">Original clause (exact text)</span><br>${esc(c.text)}</div>
+${c.figures.length?`<p><b>Figures found:</b> ${c.figures.map(esc).join(", ")}</p>`:""}
+<p><b>Why it matters:</b> ${esc(why)}</p>
+<button class="alt" onclick="playFrom(${i},false)">Listen to this clause</button></div>`}
+function listenView(){const n=S.doc.clauses.length;return `<div class="card player"><div class="row">
+<button onclick="playFrom(S.p.i,true)" aria-label="Play whole document">▶ Play all</button><button class="alt" onclick="pause()">⏸ Pause</button><button class="alt" onclick="stop()">⏹ Stop</button>
+<button class="alt" onclick="step(-1)">⏮ Previous</button><button class="alt" onclick="step(1)">⏭ Next</button>
+<label>Speed <select onchange="S.p.rate=+this.value"><option value=".7" ${S.p.rate==.7?"selected":""}>Slow</option><option value="1" ${S.p.rate==1?"selected":""}>Normal</option><option value="1.3" ${S.p.rate==1.3?"selected":""}>Fast</option></select></label>
+<small>Clause ${S.p.i+1} of ${n}</small></div></div>${S.doc.clauses.map(clauseCard).join("")}`}
+let seqId=0;
+function speak(text,lang,onend){if(!("speechSynthesis" in window))return;const u=new SpeechSynthesisUtterance(text),code=LANGS[lang][1];u.lang=code;const v=voiceFor(code);if(v)u.voice=v;u.rate=S.p.rate;u.onend=onend;speechSynthesis.speak(u)}
+function playFrom(i,all){speechSynthesis.cancel();const my=++seqId;S.p.i=i;S.p.playing=true;const c=S.doc.clauses[i];
+ document.querySelectorAll(".clause").forEach((e,k)=>e.classList.toggle("now",k==i));document.getElementById("c"+i)?.scrollIntoView({block:"center",behavior:"smooth"});
+ speak(clauseText(c),clauseLang(c),()=>{if(my!=seqId)return;if(all&&i+1<S.doc.clauses.length)playFrom(i+1,true);else{S.p.playing=false;document.querySelectorAll(".clause").forEach(e=>e.classList.remove("now"))}})}
+function pause(){speechSynthesis.paused?speechSynthesis.resume():speechSynthesis.pause()}
+function stop(){seqId++;if("speechSynthesis" in window)speechSynthesis.cancel();S.p.playing=false;document.querySelectorAll(".clause").forEach(e=>e.classList.remove("now"))}
+function step(d){const i=Math.min(Math.max(S.p.i+d,0),S.doc.clauses.length-1);playFrom(i,true)}
+function keyView(){const groups=[["interest","Interest rates"],["fees","Fees and hidden-charge terms"],["penalty","Late payment penalties"],["repayment","Repayment conditions"],["closure","Account closure"],["renewal","Automatic renewal"],["privacy","Data privacy"],["obligation","Customer obligations"]];
+ return groups.map(([k,n])=>{const cs=S.doc.clauses.map((c,i)=>[c,i]).filter(x=>x[0].category==k);return `<div class="card"><h2>${n}</h2>${cs.length?cs.map(x=>clauseCard(x[0],x[1])).join(""):`<p>No clause matching this topic was found in the document.</p>`}</div>`}).join("")}
+function askView(){return `<div class="card"><h2>Ask about this document</h2><p><small>Answers use only the uploaded document and show clause references. If it is not there, you will be told.</small></p>
+<div id="chat">${S.chat.map(m=>`<div class="msg ${m.role}">${esc(m.text)}${m.refs?.length?`<br><small>Sources: ${m.refs.map(r=>esc(r.ref)).join("; ")}${m.source=="ai"?" · AI answer":" · original text"}</small>`:""}</div>`).join("")}</div>
+<div class="row"><input id="q" style="flex:1;margin:0" placeholder="e.g. What happens if I miss an EMI?" onkeydown="if(event.key=='Enter')ask()" aria-label="Your question"><button onclick="ask()">Ask</button><button class="alt" onclick="mic()" aria-label="Ask by voice">🎤 Speak</button></div><div id="micmsg" class="err"></div></div>`}
+async function ask(text){const q=text||$("#q").value.trim();if(!q)return;S.chat.push({role:"user",text:q});render();
+ try{const r=await api("/documents/"+S.doc.id+"/chat",{json:{question:q,language:S.lang,consent:true}});S.chat.push({role:"bot",text:r.answer,refs:r.refs,source:r.source});render();
+  speak(r.answer.slice(0,600),r.source=="ai"?S.lang:"en")}catch(e){S.chat.push({role:"bot",text:e.message});render()}}
+function mic(){const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R){$("#micmsg").textContent="Voice input is not supported in this browser. Try Chrome or Edge, or type your question.";return}
+ const r=new R();r.lang=LANGS[S.lang][1];r.onresult=e=>ask(e.results[0][0].transcript);r.onerror=e=>$("#micmsg").textContent="Could not hear you ("+e.error+"). Please type your question.";r.start()}
+async function loadQuiz(){S.quiz=(await api("/documents/"+S.doc.id+"/quiz")).questions;S.qa={};render()}
+function quizView(){if(!S.quiz)return "<div class='card'>Preparing questions…</div>";if(!S.quiz.length)return `<div class="card">Not enough figures in this document to build questions.</div>`;
+ return `<div class="card"><h2>Check your understanding</h2><p><small>This is only a study aid. It is not proof of consent.</small></p>${S.quiz.map((q,i)=>`<fieldset style="border:1px solid var(--line);border-radius:12px;margin:10px 0"><legend>${esc(q.q)}</legend>${q.options.map((o,k)=>`<label style="display:block;padding:4px"><input type="radio" name="q${i}" style="width:auto;margin-right:8px" ${S.qdone?"disabled":""} onchange="S.qa[${i}]=${k}">${esc(o)}</label>`).join("")}${S.qdone?`<div class="${S.qa[i]==q.answer?"ai":"note"}">${S.qa[i]==q.answer?"Correct.":"Not quite. The right figure is "+esc(q.options[q.answer])+"."} See ${esc(q.ref)}.</div>`:""}</fieldset>`).join("")}
+${S.qdone?`<p><b>Score: ${S.qscore} of ${S.quiz.length}</b></p>`:`<button onclick="submitQuiz()">Check my answers</button>`}</div>`}
+async function submitQuiz(){S.qscore=S.quiz.filter((q,i)=>S.qa[i]===q.answer).length;S.qdone=true;S.doc.quiz={score:S.qscore,total:S.quiz.length};await api("/documents/"+S.doc.id+"/quiz",{json:{score:S.qscore,total:S.quiz.length}});render()}
+function reviewView(){const d=S.doc,fin=d.clauses.filter(c=>c.label=="Financial Risk");
+ return `<div class="card"><h2>Final review</h2><p><b>Document:</b> ${esc(d.name)}<br><b>Language:</b> ${LANGS[S.lang][0]}<br><b>Clauses explained:</b> ${d.clauses.length}<br><b>Questions you asked:</b> ${d.questions.length?d.questions.map(esc).join("; "):"none"}<br><b>Understanding check:</b> ${d.quiz?d.quiz.score+" of "+d.quiz.total:"not taken"}</p>
+<h2>Financial risks and penalties</h2>${fin.length?fin.map(c=>`<p>${badge(c)} <b>${esc(c.ref)}:</b> ${esc(c.text)}</p>`).join(""):"<p>None detected.</p>"}
+${d.reviewed?`<div class="ai">Review recorded. This is not acceptance of the agreement. To accept, use your bank's official process.</div>`:`<button onclick="doReview()">I Have Reviewed This Document</button><p><small>This only records that you reviewed it here. It does not accept, sign or submit anything.</small></p>`}</div>`}
+async function doReview(){await api("/documents/"+S.doc.id+"/review",{json:{language:S.lang}});S.doc.reviewed=true;render()}
+speechSynthesis?.addEventListener?.("voiceschanged",()=>{if(S.doc)render()});
+init();
+</script></body></html>
